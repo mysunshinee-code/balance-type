@@ -25,3 +25,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 실행 중인 앱의 런타임 검증은 `next-dev-loop` 스킬(`/_next/mcp` + `agent-browser`)로 한다. 브라우저 확인을 요구하는 다른 스킬(`implement`, `build-prototype` 등)도 같은 도구를 쓴다.
 - `agent-browser`를 세션에서 처음 쓰기 전에 `agent-browser skills get core`를 실행해 설치된 버전의 사용법을 읽고 따른다.
 - Playwright(`e2e/*.spec.ts`, `bun run test:e2e`)는 반복 실행할 E2E 테스트 코드 전용이다. 런타임 검증을 Playwright 스크립트로 대신하지 않는다.
+
+# 스택 최신 문서 (add-stack-context 관리)
+
+- Supabase: 관련 작업을 시작할 때 https://supabase.com/docs/llms.txt 를 가져와 읽고, 설치된 `@supabase/*` 버전과 맞춰 적용한다. 프로젝트 스킬 `supabase`, `supabase-postgres-best-practices`를 먼저 읽는다.
+- Vercel: 배포 작업을 시작할 때 https://vercel.com/docs 를 `npx vercel@latest docs search "<query>"`로 검색해 최신 내용을 확인한다. 프로젝트 스킬 `deploy-to-vercel`, `vercel-cli`를 먼저 읽는다.
