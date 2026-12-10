@@ -12,7 +12,8 @@ export function CopyButton({
   copiedMessage,
   variant = "default",
 }: {
-  text: string;
+  /** 비우면 지금 보고 있는 페이지 주소를 복사한다. */
+  text?: string;
   label: string;
   copiedMessage: string;
   variant?: "default" | "outline";
@@ -21,7 +22,7 @@ export function CopyButton({
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(text ?? window.location.href);
       setCopied(true);
       toast.success(copiedMessage);
       setTimeout(() => setCopied(false), 2000);

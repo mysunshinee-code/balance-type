@@ -1,37 +1,44 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
 
-vi.mock("@/lib/balance/api", async (orig) => ({
-  ...(await orig<typeof import("@/lib/balance/api")>()),
-  createTeam: vi.fn(async () => "11111111-2222-3333-4444-555555555555"),
-}));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 import Home from "@/app/page";
-import { createTeam } from "@/lib/balance/api";
+import { QUESTIONS } from "@/lib/balance/questions";
+import { scoreAnswers } from "@/lib/balance/scoring";
 
-test("팀 이름이 비어 있으면 링크를 만들 수 없다", () => {
+beforeEach(() => push.mockClear());
+
+function answerAll(count = QUESTIONS.length) {
+  for (let i = 0; i < count; i++) {
+    fireEvent.click(screen.getAllByRole("button", { name: /^A\./ })[0]);
+  }
+}
+
+test("이름이 비어 있으면 시작할 수 없다", () => {
   render(<Home />);
   expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: /팀 링크 만들기/ })).toBeDisabled();
-
-  fireEvent.change(screen.getByLabelText("팀 이름"), { target: { value: "   " } });
-  expect(screen.getByRole("button", { name: /팀 링크 만들기/ })).toBeDisabled();
+  const start = screen.getByRole("button", { name: "20문제 시작하기" });
+  expect(start).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("이름"), { target: { value: "   " } });
+  expect(start).toBeDisabled();
 });
 
-test("팀 이름을 적고 만들면 그 팀 전용 링크와 복사 버튼이 보인다", async () => {
+test("20문제를 다 답하기 전에는 결과로 넘어가지 않는다", () => {
   render(<Home />);
-  fireEvent.change(screen.getByLabelText("팀 이름"), { target: { value: "  개발2팀 " } });
-  fireEvent.click(screen.getByRole("button", { name: /팀 링크 만들기/ }));
+  fireEvent.change(screen.getByLabelText("이름"), { target: { value: "민지" } });
+  fireEvent.click(screen.getByRole("button", { name: "20문제 시작하기" }));
+  answerAll(QUESTIONS.length - 1);
+  expect(push).not.toHaveBeenCalled();
+});
 
-  await waitFor(() =>
-    expect(
-      screen.getByText(/\/t\/11111111-2222-3333-4444-555555555555$/),
-    ).toBeInTheDocument(),
-  );
-  expect(createTeam).toHaveBeenCalledWith("개발2팀");
-  expect(screen.getByRole("button", { name: /링크 복사/ })).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: /나도 바로 하기/ })).toHaveAttribute(
-    "href",
-    "/t/11111111-2222-3333-4444-555555555555",
-  );
+test("20문제를 다 답하면 이름과 성향이 담긴 결과 링크로 이동한다", () => {
+  render(<Home />);
+  fireEvent.change(screen.getByLabelText("이름"), { target: { value: " 민지 " } });
+  fireEvent.click(screen.getByRole("button", { name: "20문제 시작하기" }));
+  answerAll();
+  const expected = scoreAnswers(QUESTIONS.map(() => 0));
+  expect(push).toHaveBeenCalledTimes(1);
+  expect(push).toHaveBeenCalledWith(`/r/${expected}?name=%EB%AF%BC%EC%A7%80`);
 });
